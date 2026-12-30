@@ -33,10 +33,48 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       windows: ${{ steps.windows.outputs.artifact-id }}
 
+  # Installs, upgrades and removes the packages on throwaway machines.
+  install-windows:
+    needs: build
+    runs-on: windows-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh run download $env:GITHUB_RUN_ID -n tidegate-windows-x64 -D pkg
+          function Wait-Tidegate { foreach ($i in 1..30) { try { return (Invoke-WebRequest http://127.0.0.1:8750/).StatusCode } catch { Start-Sleep 1 } }; throw 'No answer from Tidegate.' }
+          foreach ($round in 'install', 'upgrade') { ./pkg/install-windows.ps1 -Yes; "$round ok: $(Wait-Tidegate)" }
+          if (-not (Test-Path "$env:ProgramData/Tidegate/tidegate.db")) { throw 'No database.' }
+          & "$env:ProgramFiles/Tidegate/uninstall-windows.ps1"
+          if (Get-Service Tidegate -ErrorAction SilentlyContinue) { throw 'The service is still there.' }
+          if (Test-Path "$env:ProgramFiles/Tidegate") { throw 'Program files are still there.' }
+          if (-not (Test-Path "$env:ProgramData/Tidegate/tidegate.db")) { throw 'The data was not kept.' }
+
+  install-linux:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    steps:
+      - env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          set -eu
+          gh run download "$GITHUB_RUN_ID" -n tidegate-linux-x64
+          tar -xzf tidegate-linux-x64.tar.gz
+          answers() { curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8750/; }
+          for round in install upgrade; do sudo sh tidegate-linux-x64/install-linux.sh --yes; answers || { sudo journalctl -u tidegate --no-pager | tail -40; exit 1; }; echo "$round ok"; done
+          test "$(sudo stat -c '%U %a' /var/lib/tidegate)" = 'tidegate 700'
+          sudo sh /opt/tidegate/uninstall-linux.sh
+          test ! -e /opt/tidegate && sudo test -e /var/lib/tidegate/tidegate.db
+          ! systemctl is-active tidegate
+          sudo sh tidegate-linux-x64/uninstall-linux.sh --delete-data
+          sudo test ! -e /var/lib/tidegate && ! id tidegate
+
   # Makes a draft. A maintainer reviews and publishes it by hand.
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    needs: [build, install-windows, install-linux]
     runs-on: windows-latest
     permissions: { contents: write, actions: read }
     steps:
