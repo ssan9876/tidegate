@@ -66,10 +66,12 @@ jobs:
           for round in install upgrade; do sudo sh tidegate-linux-x64/install-linux.sh --yes; answers || { sudo journalctl -u tidegate --no-pager | tail -40; exit 1; }; echo "$round ok"; done
           test "$(sudo stat -c '%U %a' /var/lib/tidegate)" = 'tidegate 700'
           sudo sh /opt/tidegate/uninstall-linux.sh
-          test ! -e /opt/tidegate && sudo test -e /var/lib/tidegate/tidegate.db
-          ! systemctl is-active tidegate
+          test ! -e /opt/tidegate
+          sudo test -e /var/lib/tidegate/tidegate.db
+          if systemctl is-active tidegate; then exit 1; fi
           sudo sh tidegate-linux-x64/uninstall-linux.sh --delete-data
-          sudo test ! -e /var/lib/tidegate && ! id tidegate
+          sudo test ! -e /var/lib/tidegate
+          if id tidegate; then exit 1; fi
 
   # Makes a draft. A maintainer reviews and publishes it by hand.
   release:
