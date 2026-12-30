@@ -1,0 +1,4 @@
+# Security
+
+Report a vulnerability privately through **Security > Report a vulnerability** on this repository, not in a public issue.
+Only the latest release gets fixes.

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signs only files built from this repository. Third-party files in the package keep their own signatures. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters><parameter name="version" required="true" /></parameters>
+  <zip-file>
+    <pe-file-set>
+      <include path="server/tidegate-server.exe" product-name="Tidegate" product-version="${version}" />
+      <include path="server/tidegate-server.dll" product-name="Tidegate" product-version="${version}" />
+      <include path="server/Tidegate.Core.dll" product-name="Tidegate" product-version="${version}" />
+      <include path="console/Tidegate.exe" product-name="Tidegate" product-version="${version}" />
+      <include path="console/Tidegate.dll" product-name="Tidegate" product-version="${version}" />
+      <for-each><authenticode-sign /></for-each>
+    </pe-file-set>
+    <powershell-file-set>
+      <include path="install-windows.ps1" />
+      <include path="uninstall-windows.ps1" />
+      <for-each><authenticode-sign /></for-each>
+    </powershell-file-set>
+  </zip-file>
+</artifact-configuration>

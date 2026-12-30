@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tidegate.Core/Tidegate.Core.csproj" />
+    <Project Path="src/Tidegate.Desktop/Tidegate.Desktop.csproj" />
+    <Project Path="src/Tidegate.Server/Tidegate.Server.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tidegate.Tests/Tidegate.Tests.csproj" />
+  </Folder>
+</Solution>

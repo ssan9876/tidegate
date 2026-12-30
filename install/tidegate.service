@@ -1,0 +1,23 @@
+[Unit]
+Description=Tidegate update server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=tidegate
+Group=tidegate
+ExecStart=/opt/tidegate/server/tidegate-server
+StateDirectory=tidegate
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

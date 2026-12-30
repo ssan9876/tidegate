@@ -1,0 +1,186 @@
+<Window x:Class="Tidegate.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Tidegate" Width="1280" Height="800" MinWidth="900" MinHeight="560" WindowStartupLocation="CenterScreen" FontSize="14">
+  <Window.Resources>
+    <Style x:Key="H1" TargetType="TextBlock"><Setter Property="FontSize" Value="24"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,0,0,14"/></Style>
+    <Style x:Key="H2" TargetType="TextBlock"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,14,0,6"/></Style>
+    <Style x:Key="Figure" TargetType="TextBlock"><Setter Property="FontSize" Value="30"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style x:Key="Grid" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+      <Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/><Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="CanUserAddRows" Value="False"/><Setter Property="CanUserSortColumns" Value="False"/><Setter Property="RowHeight" Value="34"/>
+      <Setter Property="CellStyle"><Setter.Value><Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}"><Style.Triggers><Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#0F548C"/><Setter Property="Foreground" Value="White"/></Trigger></Style.Triggers></Style></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Cell" TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="4,0"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/></Style>
+    <Style x:Key="HiddenTab" TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/></Style>
+    <Style x:Key="Next" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="8,0,0,0"/></Style>
+  </Window.Resources>
+  <Grid>
+    <!-- Sign in -->
+    <StackPanel x:Name="LoginPanel" Width="340" VerticalAlignment="Center">
+      <TextBlock Style="{StaticResource H1}" Text="Connect to Tidegate"/>
+      <Label Target="{Binding ElementName=ServerBox}" Content="_Server address"/>
+      <TextBox x:Name="ServerBox" Text="http://localhost:8750"/>
+      <Label Target="{Binding ElementName=PasswordBox}" Content="Administrator _password" Margin="0,10,0,0"/>
+      <PasswordBox x:Name="PasswordBox"/>
+      <TextBlock x:Name="LoginError" Foreground="#D0453A" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Assertive"/>
+      <Button x:Name="LoginButton" Content="Sign in" IsDefault="True" Style="{DynamicResource AccentButtonStyle}" HorizontalAlignment="Stretch" Margin="0,10,0,0" Click="Login_Click"/>
+      <TextBlock Opacity=".75" TextWrapping="Wrap" Margin="0,14,0,0" Text="On first start the password is in initial-password.txt in the server's data folder, normally C:\ProgramData\Tidegate."/>
+    </StackPanel>
+
+    <!-- Main -->
+    <Grid x:Name="MainPanel" Visibility="Collapsed">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="10,16">
+        <Button DockPanel.Dock="Bottom" Content="Sign out" HorizontalAlignment="Stretch" Click="Logout_Click"/>
+        <ListBox x:Name="Nav" BorderThickness="0" Background="Transparent" SelectionChanged="Nav_Changed" AutomationProperties.Name="Pages">
+          <ListBoxItem Content="Overview"/><ListBoxItem Content="Updates"/><ListBoxItem Content="Computers"/><ListBoxItem Content="Products"/><ListBoxItem Content="Groups"/><ListBoxItem Content="Sync"/><ListBoxItem Content="Settings"/>
+        </ListBox>
+      </DockPanel>
+      <TabControl x:Name="Pages" Grid.Column="1" Foreground="{DynamicResource TextFillColorPrimaryBrush}" BorderThickness="0" Background="Transparent" Padding="16,16,20,8">
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Overview"/>
+            <TextBlock x:Name="SetupNote" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <UniformGrid DockPanel.Dock="Top" Rows="1" HorizontalAlignment="Left" Width="720">
+              <StackPanel><TextBlock x:Name="FigUndecided" Style="{StaticResource Figure}"/><TextBlock Text="Need a decision"/></StackPanel>
+              <StackPanel><TextBlock x:Name="FigApproved" Style="{StaticResource Figure}"/><TextBlock Text="Approved"/></StackPanel>
+              <StackPanel><TextBlock x:Name="FigDeclined" Style="{StaticResource Figure}"/><TextBlock Text="Declined"/></StackPanel>
+              <StackPanel><TextBlock x:Name="FigTotal" Style="{StaticResource Figure}"/><TextBlock Text="Updates in catalog"/></StackPanel>
+            </UniformGrid>
+            <TextBlock x:Name="LastSync" DockPanel.Dock="Top" Margin="0,16,0,0" Opacity=".8"/>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Text="Newest updates that need a decision"/>
+            <DataGrid x:Name="ReviewGrid" Style="{StaticResource Grid}" VerticalAlignment="Top" MouseDoubleClick="Review_Open">
+              <DataGrid.Columns><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Title" Width="*" Binding="{Binding Title}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Classification" Width="150" Binding="{Binding Classification}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Released" Width="100" Binding="{Binding Released}"/></DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Updates"/>
+            <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="130"/><ColumnDefinition Width="180"/><ColumnDefinition Width="200"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <TextBox x:Name="SearchBox" TextChanged="Search_Changed" AutomationProperties.Name="Search title or KB number" ToolTip="Search title or KB number"/>
+              <TextBlock Text="Search title or KB number" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0" Opacity=".6">
+                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+              </TextBlock>
+              <ComboBox x:Name="StateBox" Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Stretch" SelectionChanged="Filter_Changed" AutomationProperties.Name="Status"/>
+              <ComboBox x:Name="ClassBox" Grid.Column="2" Margin="8,0,0,0" HorizontalAlignment="Stretch" SelectionChanged="Filter_Changed" AutomationProperties.Name="Classification"/>
+              <ComboBox x:Name="ProductBox" Grid.Column="3" Margin="8,0,0,0" HorizontalAlignment="Stretch" SelectionChanged="Filter_Changed" AutomationProperties.Name="Product"/>
+              <CheckBox x:Name="CurrentBox" Grid.Column="4" Margin="12,0,0,0" IsChecked="True" Content="Hide superseded" Click="Filter_Changed"/>
+            </Grid>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10" LastChildFill="False">
+              <TextBlock x:Name="SelectionText" VerticalAlignment="Center" Text="Select updates to decide on them"/>
+              <Button x:Name="RestoreButton" DockPanel.Dock="Right" Style="{StaticResource Next}" Content="Restore" Tag="restore" Click="Decide_Click"/>
+              <Button x:Name="DeclineButton" DockPanel.Dock="Right" Style="{StaticResource Next}" Content="Decline" Tag="decline" Click="Decide_Click"/>
+              <Button x:Name="ApproveButton" DockPanel.Dock="Right" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}" Content="Approve" Tag="approve" Click="Decide_Click"/>
+              <ComboBox x:Name="GroupBox" DockPanel.Dock="Right" Width="170" Margin="8,0,0,0" DisplayMemberPath="Name" AutomationProperties.Name="Group to approve for"/>
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="Approve for"/>
+            </DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0" LastChildFill="False">
+              <TextBlock x:Name="PageText" VerticalAlignment="Center"/>
+              <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource Next}" Content="Next" Tag="1" Click="Page_Click"/>
+              <Button x:Name="PrevButton" DockPanel.Dock="Right" Content="Previous" Tag="-1" Click="Page_Click"/>
+            </DockPanel>
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="3*"/><RowDefinition Height="Auto"/><RowDefinition Height="2*" MinHeight="120"/></Grid.RowDefinitions>
+              <DataGrid x:Name="UpdateGrid" Style="{StaticResource Grid}" SelectionMode="Extended" SelectionChanged="Update_Selected">
+                <DataGrid.Columns>
+                  <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Title" Width="*" Binding="{Binding Title}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Classification" Width="140" Binding="{Binding Classification}"/>
+                  <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Severity" Width="90" Binding="{Binding Severity}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Released" Width="100" Binding="{Binding Released}"/>
+                  <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Size" Width="80" Binding="{Binding Size}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Status" Width="170" Binding="{Binding Status}"/>
+                </DataGrid.Columns>
+              </DataGrid>
+              <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+              <Grid x:Name="DetailPanel" Grid.Row="2" Visibility="Hidden">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="240"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="DetailText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="Update details"/>
+                <DockPanel Grid.Column="1" Margin="16,0,0,0"><TextBlock DockPanel.Dock="Top" FontWeight="SemiBold" Text="Approved for" Margin="0,0,0,4"/>
+                  <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsControl x:Name="DetailGroups"><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Name}" IsChecked="{Binding Approved}" Click="GroupCheck_Click"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></ScrollViewer>
+                </DockPanel>
+              </Grid>
+            </Grid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Computers"/>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+              <TextBlock x:Name="ComputerNote" VerticalAlignment="Center"/>
+              <Button DockPanel.Dock="Right" Style="{StaticResource Next}" Content="Remove" Click="RemoveComputers_Click"/>
+              <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}" Content="Move" Click="MoveComputers_Click"/>
+              <ComboBox x:Name="MoveBox" DockPanel.Dock="Right" Width="170" Margin="8,0,0,0" DisplayMemberPath="Name" AutomationProperties.Name="Group to move to"/>
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="Move to"/>
+            </DockPanel>
+            <DataGrid x:Name="ComputerGrid" Style="{StaticResource Grid}" SelectionMode="Extended"><DataGrid.Columns>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Name" Width="*" Binding="{Binding Name}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="System" Width="*" Binding="{Binding Os}"/>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Group" Width="130" Binding="{Binding Group}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Needed" Width="75" Binding="{Binding Needed}"/>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Installed" Width="80" Binding="{Binding Installed}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Failed" Width="65" Binding="{Binding Failed}"/>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Last scan" Width="190" Binding="{Binding LastScan}"/></DataGrid.Columns></DataGrid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Products and classifications"/>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+              <TextBlock x:Name="ScopeNote" VerticalAlignment="Center" Text="Only what you choose here is synced. Start small: some products have tens of thousands of entries."/>
+              <Button DockPanel.Dock="Right" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}" Content="Save and sync" Click="ScopeSync_Click"/>
+              <Button DockPanel.Dock="Right" Content="Save" Click="ScopeSave_Click"/>
+            </DockPanel>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <DockPanel><TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Margin="0,0,0,6" Text="Classifications"/>
+                <ItemsControl x:Name="ClassList"><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Title}" IsChecked="{Binding Checked}"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></DockPanel>
+              <DockPanel Grid.Column="1" Margin="16,0,0,0"><TextBlock DockPanel.Dock="Top" Style="{StaticResource H2}" Margin="0,0,0,6" Text="Products"/>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,8"><TextBox x:Name="ProductSearch" AutomationProperties.Name="Find a product" TextChanged="ProductSearch_Changed"/>
+                  <TextBlock Text="Find a product" IsHitTestVisible="False" VerticalAlignment="Center" Margin="12,0" Opacity=".6">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=ProductSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                  </TextBlock></Grid>
+                <TreeView x:Name="ProductTree" VirtualizingPanel.IsVirtualizing="True">
+                  <TreeView.ItemContainerStyle><Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}"><Setter Property="IsExpanded" Value="{Binding Expanded, Mode=TwoWay}"/></Style></TreeView.ItemContainerStyle>
+                  <TreeView.ItemTemplate><HierarchicalDataTemplate ItemsSource="{Binding Children}"><CheckBox Content="{Binding Title}" IsChecked="{Binding Checked}"/></HierarchicalDataTemplate></TreeView.ItemTemplate>
+                </TreeView></DockPanel>
+            </Grid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Groups"/>
+            <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,12" Text="Approve updates for a pilot group before everyone else. An update approved for All computers applies to every group."/>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+              <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="New group"/><TextBox x:Name="GroupName" Width="260" MaxLength="100" ToolTip="New group name" AutomationProperties.Name="New group name"/>
+              <Button Style="{StaticResource Next}" Content="Add group" Click="AddGroup_Click"/>
+              <Button DockPanel.Dock="Right" Content="Delete selected group" Click="DeleteGroup_Click"/>
+            </DockPanel>
+            <DataGrid x:Name="GroupGrid" Style="{StaticResource Grid}" SelectionMode="Single"><DataGrid.Columns><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Name" Width="*" Binding="{Binding Name}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Computers" Width="120" Binding="{Binding Computers}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Approved updates" Width="160" Binding="{Binding Approvals}"/></DataGrid.Columns></DataGrid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Style="{StaticResource H1}" Text="Sync"/>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" LastChildFill="False">
+              <Button x:Name="SyncButton" Style="{DynamicResource AccentButtonStyle}" Content="Sync now" Click="Sync_Click"/>
+              <Button x:Name="StopButton" Style="{StaticResource Next}" Content="Stop sync" Click="Stop_Click"/>
+              <ComboBox x:Name="HourBox" DockPanel.Dock="Right" Width="130" SelectionChanged="Hour_Changed" AutomationProperties.Name="Daily sync time"/>
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Text="Sync every day at"/>
+            </DockPanel>
+            <DataGrid x:Name="RunGrid" Style="{StaticResource Grid}"><DataGrid.Columns>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Started" Width="160" Binding="{Binding Started}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Finished" Width="160" Binding="{Binding Finished}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Result" Width="110" Binding="{Binding Result}"/>
+              <DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="New or revised" Width="120" Binding="{Binding Added}"/><DataGridTextColumn ElementStyle="{StaticResource Cell}" Header="Details" Width="*" Binding="{Binding Message}"/></DataGrid.Columns></DataGrid>
+          </DockPanel>
+        </TabItem>
+        <TabItem Style="{StaticResource HiddenTab}">
+          <StackPanel Width="360" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource H1}" Text="Change password"/>
+            <Label Target="{Binding ElementName=OldPassword}" Content="_Current password"/><PasswordBox x:Name="OldPassword"/>
+            <Label Target="{Binding ElementName=NewPassword}" Content="_New password (at least 12 characters)" Margin="0,8,0,0"/><PasswordBox x:Name="NewPassword"/>
+            <Label Target="{Binding ElementName=NewPassword2}" Content="New password _again" Margin="0,8,0,0"/><PasswordBox x:Name="NewPassword2"/>
+            <Button Style="{DynamicResource AccentButtonStyle}" Margin="0,14,0,0" Content="Change password" Click="Password_Click"/>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+      <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="16,6,20,12" MinHeight="22">
+        <ProgressBar x:Name="SyncProgress" DockPanel.Dock="Right" Width="220" Visibility="Hidden"/>
+        <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+    </Grid>
+  </Grid>
+</Window>

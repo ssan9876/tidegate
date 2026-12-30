@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidegate</title>
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="login" hidden>
+  <form id="login-form">
+    <img src="icon.svg" alt="" width="40" height="40">
+    <h1>Sign in to Tidegate</h1>
+    <label>Administrator password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+    <p class="hint">On first start the password is in <code>initial-password.txt</code> in the server's data folder.</p>
+  </form>
+</main>
+<div id="app" hidden>
+  <header>
+    <a class="brand" href="#overview"><img src="icon.svg" alt="" width="24" height="24">Tidegate</a>
+    <nav aria-label="Main">
+      <a href="#overview">Overview</a><a href="#updates">Updates</a><a href="#computers">Computers</a><a href="#scope">Products</a><a href="#groups">Groups</a><a href="#sync">Sync</a><a href="#settings">Settings</a>
+    </nav>
+    <button id="logout" class="quiet">Sign out</button>
+  </header>
+  <div id="syncbar" hidden role="status"><span></span><progress></progress></div>
+  <main id="view" tabindex="-1"></main>
+</div>
+<div id="toast" role="status"></div>
+<script src="app.js" type="module"></script>
+</body>
+</html>
