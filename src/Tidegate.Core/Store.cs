@@ -40,7 +40,6 @@ public partial class Store
             CREATE TABLE IF NOT EXISTS sync_runs(id INTEGER PRIMARY KEY, started TEXT NOT NULL, finished TEXT, result TEXT NOT NULL,
                 added INTEGER NOT NULL DEFAULT 0, message TEXT);
             CREATE TABLE IF NOT EXISTS revisions(rev INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL, revision INTEGER NOT NULL, UNIQUE(id, revision));
-            INSERT OR IGNORE INTO revisions(id, revision) SELECT id, revision FROM documents;
             CREATE TABLE IF NOT EXISTS computers(id TEXT PRIMARY KEY, name TEXT NOT NULL, group_id INTEGER NOT NULL DEFAULT 1 REFERENCES groups(id) ON DELETE SET DEFAULT,
                 os TEXT, model TEXT, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, last_scan TEXT, last_error TEXT);
             CREATE TABLE IF NOT EXISTS computer_updates(computer_id TEXT NOT NULL REFERENCES computers(id) ON DELETE CASCADE, update_id TEXT NOT NULL,
@@ -50,6 +49,8 @@ public partial class Store
                 changed INTEGER NOT NULL, date TEXT NOT NULL, PRIMARY KEY(group_id, rev)) WITHOUT ROWID;
             UPDATE sync_runs SET result='interrupted', finished=started WHERE result='running';
             """);
+        // Only for databases from before this table existed. It reads every document, which on a slow disk outlasts the time Windows gives a service to start.
+        if (Count(c, "SELECT EXISTS(SELECT 1 FROM revisions)") == 0) Run(c, "INSERT INTO revisions(id, revision) SELECT id, revision FROM documents");
     }
 
     static string Now() => DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ");

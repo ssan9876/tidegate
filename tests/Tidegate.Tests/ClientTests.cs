@@ -22,6 +22,25 @@ public sealed class ClientTests : IDisposable
     }
     public void Dispose() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Directory.Delete(_dir, true); }
 
+    [Fact]
+    public void Revision_numbers_are_filled_in_once_for_old_databases_and_not_on_every_start()
+    {
+        var path = Path.Combine(_dir, "t.db");
+        using var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path}");
+        c.Open();
+        long Sql(string sql) { using var cmd = c.CreateCommand(); cmd.CommandText = sql; return Convert.ToInt64(cmd.ExecuteScalar() ?? 0L); }
+        var documents = Sql("SELECT count(*) FROM documents");
+
+        Sql("DELETE FROM revisions");
+        _ = new Store(path);
+        Assert.Equal(documents, Sql("SELECT count(*) FROM revisions"));
+
+        // A gap that stays shows that the step did not run again.
+        Sql("DELETE FROM revisions WHERE rev=(SELECT min(rev) FROM revisions)");
+        _ = new Store(path);
+        Assert.Equal(documents - 1, Sql("SELECT count(*) FROM revisions"));
+    }
+
     static readonly string Digest = Convert.ToBase64String(new byte[20]);
     void Save(Guid id, string type, Guid[][]? needs = null, string? category = null, Guid? bundled = null, int revision = 1)
     {
