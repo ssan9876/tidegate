@@ -23,6 +23,14 @@ public sealed class ClientTests : IDisposable
     public void Dispose() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Directory.Delete(_dir, true); }
 
     [Fact]
+    public void Configuration_has_no_empty_values() // An empty PackageServerShare made every install on real Windows fail.
+    {
+        var values = Call("client", C, "GetConfig", "<protocolVersion>1.8</protocolVersion>").Descendants().Where(e => e.Name.LocalName == "ConfigurationProperty").ToList();
+        Assert.NotEmpty(values);
+        Assert.All(values, p => Assert.NotEqual("", p.Elements().Last().Value));
+    }
+
+    [Fact]
     public void Revision_numbers_are_filled_in_once_for_old_databases_and_not_on_every_start()
     {
         var path = Path.Combine(_dir, "t.db");
@@ -60,7 +68,7 @@ public sealed class ClientTests : IDisposable
     }
     static IEnumerable<XElement> All(XElement e, string name) => e.Descendants().Where(d => d.Name.LocalName == name);
     static string One(XElement e, string name) => All(e, name).First().Value;
-    static string LastChange => "2026-12-29T00:00:00Z";
+    static string LastChange => "2026-12-30T00:00:00Z";
 
     sealed class Pc
     {
@@ -203,7 +211,7 @@ public sealed class ClientTests : IDisposable
         var pc = Connect();
         string Event(int id, string misc = "", Guid? update = null, int hr = 0) => $"<ReportingEvent><BasicData><TargetID><Sid>someone-else</Sid></TargetID><EventID>{id}</EventID><UpdateID><UpdateID>{update ?? Guid.Empty}</UpdateID><RevisionNumber>1</RevisionNumber></UpdateID><Win32HResult>{hr}</Win32HResult></BasicData><ExtendedData><MiscData>{misc}</MiscData></ExtendedData></ReportingEvent>";
         void Send(string events) => Assert.Equal("true", One(Call("report", R, "ReportEventBatch", CookieXml(pc.Cookie) + $"<clientTime>2026-12-30T00:00:00</clientTime><eventBatch>{events}</eventBatch>"), "ReportEventBatchResult"));
-        Call("client", C, "RegisterComputer", CookieXml(pc.Cookie) + "<computerInfo><OSMajorVersion>10</OSMajorVersion><OSMinorVersion>0</OSMinorVersion><OSBuildNumber>26100</OSBuildNumber><ProcessorArchitecture>AMD64</ProcessorArchitecture><OSDescription>Windows 11</OSDescription></computerInfo>");
+        Call("client", C, "RegisterComputer", CookieXml(pc.Cookie) + "<computerInfo><OSMajorVersion>10</OSMajorVersion><OSMinorVersion>0</OSMinorVersion><OSBuildNumber>26100</OSBuildNumber><ProcessorArchitecture>AMD64</ProcessorArchitecture><OSDescription>Windows 10</OSDescription></computerInfo>");
         Send(Event(147) + Event(156, $"<string>U={Bundle};{Guid.NewGuid()}</string><string>V={Foreign}</string><string>Q=1</string>"));
         var c = Assert.Single(_store.Computers());
         Assert.Equal((1, 1, 0, "Windows 11 (10.0.26100, AMD64)"), (c.Needed, c.Installed, c.Failed, c.Os));

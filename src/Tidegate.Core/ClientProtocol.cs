@@ -16,7 +16,7 @@ public class ClientProtocol
     const string PlugIn = "SimpleTargeting";
     const int MaxExtended = 50;
     // Raise this when the answer to GetConfig changes: clients then ask for it again.
-    static readonly DateTime ConfigChanged = new(2026, 12, 29, 0, 0, 0, DateTimeKind.Utc);
+    static readonly DateTime ConfigChanged = new(2026, 12, 30, 0, 0, 0, DateTimeKind.Utc);
     static readonly TimeSpan CookieLife = TimeSpan.FromHours(12);
 
     readonly Store _store;
@@ -83,11 +83,12 @@ public class ClientProtocol
 
     // ---- sign-in ----
 
+    // PackageServerShare is left out because there is no such share. Sending it empty makes every install fail with 0x8007000E.
     static object[] GetConfig() =>
     [
         E("LastChange", ConfigChanged), E("IsRegistrationRequired", true),
         E("AuthInfo", E("AuthPlugInInfo", E("PlugInID", PlugIn), E("ServiceUrl", "SimpleAuthWebService/SimpleAuth.asmx"), E("Parameter"))),
-        E("Properties", Property("MaxExtendedUpdatesPerRequest", MaxExtended.ToString()), Property("PackageServerShare", ""), Property("ProtocolVersion", "3.2"),
+        E("Properties", Property("MaxExtendedUpdatesPerRequest", MaxExtended.ToString()), Property("ProtocolVersion", "3.2"),
             Property("IsInventoryRequired", "0"), Property("ClientReportingLevel", "2")),
     ];
     static XElement Property(string name, string value) => E("ConfigurationProperty", E("Name", name), E("Value", value));
@@ -159,7 +160,10 @@ public class ClientProtocol
         var (ticket, _) = Identify(call);
         var info = Child(call, "computerInfo");
         var version = $"{Value(info, "OSMajorVersion")}.{Value(info, "OSMinorVersion")}.{Value(info, "OSBuildNumber")}";
-        _store.DescribeComputer(ticket.Computer, Limit($"{Value(info, "OSDescription") ?? "Windows"} ({version}, {Value(info, "ProcessorArchitecture")})", 200),
+        var name = Value(info, "OSDescription") ?? "Windows";
+        // Windows 11 still calls itself Windows 10 here.
+        if (int.TryParse(Value(info, "OSBuildNumber"), out var build) && build >= 22000) name = name.Replace("Windows 10", "Windows 11");
+        _store.DescribeComputer(ticket.Computer, Limit($"{name} ({version}, {Value(info, "ProcessorArchitecture")})", 200),
             Limit($"{Value(info, "ComputerManufacturer")} {Value(info, "ComputerModel")}".Trim(), 200));
         return null;
     }
