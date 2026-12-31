@@ -11,7 +11,7 @@ affiliated with Microsoft.
 | Sync of products, classifications and update metadata from Microsoft | works |
 | Search, supersedence, approve and decline, groups, daily sync | works |
 | Windows desktop console, web console | works |
-| **Windows computers scanning, installing and reporting** | built from the MS-WUSP 38.0 specification and tested with a simulated client; **not yet tested with real Windows** |
+| **Windows computers scanning, installing and reporting** | works with Windows 11 26H2: scan, download, install (small tool, .NET and Windows cumulative updates) and status reports. Tested with one computer over HTTP; **Windows Server and HTTPS not tested yet** |
 | Storing update files locally (computers download them from Microsoft), drivers, licence terms, deadlines | not built yet |
 | Auto-approval, AD sign-in, WSUS import, downstream servers | not built yet |
 
