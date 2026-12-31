@@ -185,6 +185,7 @@ public class ClientProtocol
         var (fresh, changed, gone, truncated) = scope.Next(Ints(p, "InstalledNonLeafUpdateIDs"), Ints(p, "OtherCachedUpdateIDs"), ticket.Seen);
         // Changes count as seen only once a scan has run to its end; before that, some may not have been in scope yet.
         long seen = fresh.Count == 0 ? scope.Latest : ticket.Seen;
+        if (fresh.Count == 0) _store.Scanned(ticket.Computer, OsVersion(call));
         return new object[]
         {
             E("NewUpdates", fresh.Select(d => E("UpdateInfo", E("ID", d.RevisionId), Deployment(d), E("IsLeaf", d.IsLeaf), E("Xml", Fragments.Core(Document(d)))))),
@@ -193,6 +194,11 @@ public class ClientProtocol
             E("Truncated", truncated), E("NewCookie", Cookie(ticket.Computer, group, seen)), E("DriverSyncNotNeeded", "true"),
         };
     }
+
+    // Clients describe themselves as Name=Value;Name=Value. Only this has the full version, with the update level.
+    static string? OsVersion(XElement call) =>
+        call.Descendants().FirstOrDefault(e => e.Name.LocalName.Equals("deviceAttributes", StringComparison.OrdinalIgnoreCase))?.Value.Split(';')
+            .FirstOrDefault(a => a.StartsWith("OSVersion=", StringComparison.Ordinal)) is { } a && Version.TryParse(a[10..], out var v) ? v.ToString() : null;
 
     static XElement Deployment(Deployed d) => E("Deployment", E("ID", d.RevisionId), E("Action", d.Action), E("IsAssigned", true), E("LastChangeTime", d.Date),
         E("AutoSelect", "0"), E("AutoDownload", "0"), E("SupersedenceBehavior", "0"));

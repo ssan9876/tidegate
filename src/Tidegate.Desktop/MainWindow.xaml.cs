@@ -201,6 +201,7 @@ public partial class MainWindow : Window
         if (d.MoreInfoUrl is not null) lines.AddRange(["More information: " + d.MoreInfoUrl, ""]);
         void Section(string title, IEnumerable<string> items) { var l = items.ToList(); if (l.Count > 0) lines.AddRange([title, .. l.Select(i => "    " + i), ""]); }
         Section("Computers", d.Computers.Select(c => $"{c.Count:N0} {c.Status switch { "needed" => "need it", "downloaded" => "downloaded it", "installed" => "installed it", "restart" => "need a restart", _ => c.Status }}"));
+        foreach (var n in d.NotOffered) Section($"Approved, but not offered to {n.Count:N0} {(n.Count == 1 ? "computer" : "computers")}", [n.Reason, string.Join(", ", n.Computers) + (n.Count > n.Computers.Count ? ", ..." : "")]);
         Section("Superseded by", d.SupersededBy);
         Section("Products", d.Products);
         Section("Files", d.Files.Select(f => $"{f.Name}  {Format.Size(f.Size)}"));

@@ -14,7 +14,9 @@ public record UpdatePage(int Total, int Page, int PageSize, List<UpdateRow> Item
 public record UpdateFile(string Name, long Size, string? Url);
 public record GroupDecision(long GroupId, string GroupName, bool Approved);
 public record UpdateDetail(UpdateRow Update, string? Description, string? MoreInfoUrl, List<string> Products,
-    List<UpdateFile> Files, List<string> SupersededBy, List<GroupDecision> Groups, List<StatusCount> Computers);
+    List<UpdateFile> Files, List<string> SupersededBy, List<GroupDecision> Groups, List<StatusCount> Computers, List<NotOffered> NotOffered);
+/// <summary>Computers that an update is approved for but that are not getting it. Only the first few are named.</summary>
+public record NotOffered(string Reason, int Count, List<string> Computers);
 public record StatusCount(string Status, int Count);
 
 /// <summary>Action is one of: approve, unapprove, decline, restore. GroupId is required for the first two.</summary>

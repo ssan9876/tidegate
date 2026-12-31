@@ -49,6 +49,7 @@ public partial class Store
                 changed INTEGER NOT NULL, date TEXT NOT NULL, PRIMARY KEY(group_id, rev)) WITHOUT ROWID;
             UPDATE sync_runs SET result='interrupted', finished=started WHERE result='running';
             """);
+        if (Count(c, "SELECT COUNT(*) FROM pragma_table_info('computers') WHERE name='os_version'") == 0) Run(c, "ALTER TABLE computers ADD COLUMN os_version TEXT");
         // Only for databases from before this table existed. It reads every document, which on a slow disk outlasts the time Windows gives a service to start.
         if (Count(c, "SELECT EXISTS(SELECT 1 FROM revisions)") == 0) Run(c, "INSERT INTO revisions(id, revision) SELECT id, revision FROM documents");
     }
@@ -153,6 +154,10 @@ public partial class Store
         using var c = Open();
         using var cmd = Cmd(c, "SELECT xml FROM documents WHERE id=$id", ("$id", id));
         if (cmd.ExecuteScalar() is not byte[] b) return null;
+        return Unzip(b);
+    }
+    static string Unzip(byte[] b)
+    {
         using var z = new StreamReader(new BrotliStream(new MemoryStream(b), CompressionMode.Decompress), Encoding.UTF8);
         return z.ReadToEnd();
     }
@@ -215,7 +220,8 @@ public partial class Store
             List(c, "SELECT n.title FROM supersedes s JOIN updates n ON n.id=s.update_id WHERE s.target=$id AND n.expired=0 AND n.declined=0 ORDER BY n.created DESC LIMIT 20", r => r.GetString(0), a),
             List(c, "SELECT g.id, g.name, a.update_id IS NOT NULL FROM groups g LEFT JOIN approvals a ON a.group_id=g.id AND a.update_id=$id ORDER BY g.builtin DESC, g.name",
                 r => new GroupDecision(r.GetInt64(0), r.GetString(1), r.GetBoolean(2)), a),
-            List(c, "SELECT status, COUNT(*) FROM computer_updates WHERE update_id=$id GROUP BY status ORDER BY status", r => new StatusCount(r.GetString(0), r.GetInt32(1)), a));
+            List(c, "SELECT status, COUNT(*) FROM computer_updates WHERE update_id=$id GROUP BY status ORDER BY status", r => new StatusCount(r.GetString(0), r.GetInt32(1)), a),
+            Explain(c, id));
     }
 
     public int Decide(DecisionRequest d) => Write(c =>

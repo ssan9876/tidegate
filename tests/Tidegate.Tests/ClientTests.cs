@@ -49,12 +49,42 @@ public sealed class ClientTests : IDisposable
         Assert.Equal(documents - 1, Sql("SELECT count(*) FROM revisions"));
     }
 
+    [Fact]
+    public void Approved_updates_explain_why_they_are_not_offered()
+    {
+        static string Rule(string min, string max = "10.0.26101.0") => $"""<And><Not><u:DeviceAttribute xmlns:u="u" Name="OSVersion" Comparison="GreaterThanOrEqualTo" Value="99.0"/></Not><DeviceAttribute Name="OSVersion" Comparison="GreaterThanOrEqualTo" Value="{min}"/><DeviceAttribute Name="OSVersion" Comparison="LessThan" Value="{max}"/></And>""";
+        Guid oldPart = Guid.NewGuid(), old = Guid.NewGuid(), newPart = Guid.NewGuid(), latest = Guid.NewGuid();
+        Save(oldPart, "Software", [[Os]], installable: Rule("10.0.26100.1"));
+        Save(old, "Software", [[Os], [Class]], bundled: oldPart, title: "September ");
+        Save(newPart, "Software", [[Os]], installable: Rule("10.0.26100.4349"));
+        Save(latest, "Software", [[Os], [Class]], bundled: newPart, replaces: old, title: "December ");
+        List<Tidegate.Contracts.NotOffered> Reasons() => _store.GetUpdate(latest.ToString())!.NotOffered;
+
+        var pc = Connect("old-server"); pc.Version = "10.0.26100.1742";
+        Assert.Empty(Reasons()); // not approved, so there is nothing to explain
+        _store.Decide(new([latest.ToString()], "approve", 1));
+        Assert.Equal(("Not scanned since it was approved.", 1), (Reasons().Single().Reason, Reasons().Single().Count));
+
+        Scan(pc, Root, Os, Class);
+        var other = Connect("windows-11"); other.Version = "10.0.26300.1"; Scan(other, Root, Class);
+        var current = Connect("current-server"); current.Version = "10.0.26100.5000"; Scan(current, Root, Os, Class);
+        Assert.NotNull(_store.Computers()[0].LastScan); // known without waiting for a report
+        var reasons = Reasons();
+        Assert.Equal("Needs Windows version 10.0.26100.4349 or later, and has 10.0.26100.1742. Approve this older update first: September Software", reasons[0].Reason);
+        Assert.Equal(["old-server.test"], reasons[0].Computers);
+        Assert.StartsWith("Does not apply", reasons[1].Reason);
+        Assert.Equal(["current-server.test", "windows-11.test"], reasons[1].Computers);
+
+        _store.ReportStatus("current-server", new(new() { [latest] = ("needed", null) }, false, false, null));
+        Assert.Equal(["windows-11.test"], Reasons()[1].Computers);
+    }
+
     static readonly string Digest = Convert.ToBase64String(new byte[20]);
-    void Save(Guid id, string type, Guid[][]? needs = null, string? category = null, Guid? bundled = null, int revision = 1)
+    void Save(Guid id, string type, Guid[][]? needs = null, string? category = null, Guid? bundled = null, int revision = 1, string installable = "", Guid? replaces = null, string title = "T &amp; ")
     {
         var groups = string.Concat((needs ?? []).Select(g => g.Length == 1 ? $"<u:UpdateIdentity UpdateID=\"{g[0]}\"/>" : $"<u:AtLeastOne>{string.Concat(g.Select(i => $"<u:UpdateIdentity UpdateID=\"{i}\"/>"))}</u:AtLeastOne>"));
         _store.Save(new MetadataBatch([$"""
-            <u:Update xmlns:u="http://schemas.microsoft.com/msus/2002/12/Update" xmlns:b="http://schemas.microsoft.com/msus/2002/12/BaseApplicabilityRules" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><u:UpdateIdentity UpdateID="{id}" RevisionNumber="{revision}"/><u:Properties UpdateType="{type}" CreationDate="2026-01-01T00:00:00Z" PublisherID="p" MaxDownloadSize="9"/><u:LocalizedPropertiesCollection><u:LocalizedProperties><u:Language>en</u:Language><u:Title>T &amp; {type}</u:Title></u:LocalizedProperties><u:LocalizedProperties><u:Language>de</u:Language><u:Title>D</u:Title></u:LocalizedProperties><u:LocalizedProperties><u:Language>fr</u:Language><u:Title>F</u:Title></u:LocalizedProperties></u:LocalizedPropertiesCollection><u:Relationships><u:Prerequisites>{groups}</u:Prerequisites>{(bundled is null ? "" : $"<u:BundledUpdates><u:UpdateIdentity UpdateID=\"{bundled}\" RevisionNumber=\"1\"/></u:BundledUpdates>")}</u:Relationships><u:ApplicabilityRules><u:IsInstalled><b:RegDword Key="K"/></u:IsInstalled></u:ApplicabilityRules>{(id == Part ? $"<u:Files><u:File Digest=\"{Digest}\" FileName=\"a.cab\" Size=\"1\"/></u:Files>" : "")}<u:HandlerSpecificData xsi:type="c:X">{(category is null ? "" : $"<CategoryInformation CategoryType=\"{category}\"/>")}</u:HandlerSpecificData></u:Update>
+            <u:Update xmlns:u="http://schemas.microsoft.com/msus/2002/12/Update" xmlns:b="http://schemas.microsoft.com/msus/2002/12/BaseApplicabilityRules" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><u:UpdateIdentity UpdateID="{id}" RevisionNumber="{revision}"/><u:Properties UpdateType="{type}" CreationDate="2026-01-01T00:00:00Z" PublisherID="p" MaxDownloadSize="9"/><u:LocalizedPropertiesCollection><u:LocalizedProperties><u:Language>en</u:Language><u:Title>{title}{type}</u:Title></u:LocalizedProperties><u:LocalizedProperties><u:Language>de</u:Language><u:Title>D</u:Title></u:LocalizedProperties><u:LocalizedProperties><u:Language>fr</u:Language><u:Title>F</u:Title></u:LocalizedProperties></u:LocalizedPropertiesCollection><u:Relationships><u:Prerequisites>{groups}</u:Prerequisites>{(bundled is null ? "" : $"<u:BundledUpdates><u:UpdateIdentity UpdateID=\"{bundled}\" RevisionNumber=\"1\"/></u:BundledUpdates>")}{(replaces is null ? "" : $"<u:SupersededUpdates><u:UpdateIdentity UpdateID=\"{replaces}\"/></u:SupersededUpdates>")}</u:Relationships><u:ApplicabilityRules><u:IsInstalled><b:RegDword Key="K"/></u:IsInstalled><u:IsInstallable>{installable}</u:IsInstallable></u:ApplicabilityRules>{(id == Part ? $"<u:Files><u:File Digest=\"{Digest}\" FileName=\"a.cab\" Size=\"1\"/></u:Files>" : "")}<u:HandlerSpecificData xsi:type="c:X">{(category is null ? "" : $"<CategoryInformation CategoryType=\"{category}\"/>")}</u:HandlerSpecificData></u:Update>
             """], new() { [Digest] = "http://files/a.cab" }));
     }
 
@@ -76,6 +106,7 @@ public sealed class ClientTests : IDisposable
         public readonly Dictionary<int, (Guid Id, string Action, bool Leaf)> Cache = [];
         public readonly HashSet<int> Installed = [];
         public int Rounds;
+        public string? Version;
     }
     Pc Connect(string id = "pc-1", string group = "")
     {
@@ -92,7 +123,7 @@ public sealed class ClientTests : IDisposable
         for (pc.Rounds = 1; ; pc.Rounds++)
         {
             Assert.True(pc.Rounds < 30);
-            var r = Call("client", C, "SyncUpdates", CookieXml(pc.Cookie) + $"<parameters><ExpressQuery>false</ExpressQuery>{IdList("InstalledNonLeafUpdateIDs", pc.Installed)}{IdList("OtherCachedUpdateIDs", pc.Cache.Keys.Except(pc.Installed))}<SystemSpec xsi:nil=\"1\"/><SkipSoftwareSync>false</SkipSoftwareSync></parameters>");
+            var r = Call("client", C, "SyncUpdates", CookieXml(pc.Cookie) + $"<parameters><ExpressQuery>false</ExpressQuery>{IdList("InstalledNonLeafUpdateIDs", pc.Installed)}{IdList("OtherCachedUpdateIDs", pc.Cache.Keys.Except(pc.Installed))}<SystemSpec xsi:nil=\"1\"/><SkipSoftwareSync>false</SkipSoftwareSync></parameters>{(pc.Version is null ? "" : $"<deviceAttributes>App=WU_OS;OSVersion={pc.Version};OSArchitecture=AMD64</deviceAttributes>")}");
             pc.Cookie = One(r, "EncryptedData");
             foreach (var i in All(r, "OutOfScopeRevisionIDs").Elements().Select(e => int.Parse(e.Value))) { pc.Cache.Remove(i); pc.Installed.Remove(i); }
             foreach (var u in All(r, "ChangedUpdates").Elements()) pc.Cache[int.Parse(One(u, "ID"))] = (pc.Cache[int.Parse(One(u, "ID"))].Id, One(u, "Action"), One(u, "IsLeaf") == "true");

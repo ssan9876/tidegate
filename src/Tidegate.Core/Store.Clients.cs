@@ -116,6 +116,10 @@ public partial class Store
     public void DescribeComputer(string id, string? os, string? model) =>
         WriteClient(c => Run(c, "UPDATE computers SET os=COALESCE($o,os), model=COALESCE($m,model), last_seen=$t WHERE id=$id", ("$id", id), ("$o", os), ("$m", model), ("$t", Now())));
 
+    /// <summary>Records that a computer has fetched everything it needs to scan. Its own report can come much later.</summary>
+    public void Scanned(string id, string? version) =>
+        WriteClient(c => Run(c, "UPDATE computers SET last_scan=$t, last_seen=$t, os_version=COALESCE($v,os_version) WHERE id=$id", ("$id", id), ("$t", Now()), ("$v", version)));
+
     public void ReportStatus(string id, StatusReport r) => WriteClient(c =>
     {
         if (r.Scanned || r.ScanError is not null)

@@ -126,7 +126,7 @@ async function updates() {
           h('td', { className: 'n' }, date(u.created)), h('td', { className: 'n' }, size(u.size)), h('td', { className: 'n ' + u.state }, cap(u.state)));
         return row;
       })))) : h('p', { className: 'empty' }, cats.some(c => c.selected) ? 'No updates match these filters.' : 'Nothing is synced yet. Choose products first.'),
-      h('div', { className: 'bar below' }, h('span', { className: 'dim' }, `${num(p.total)} updates · page ${filter.page} of ${num(pages)}`),
+      h('div', { className: 'bar below' }, h('span', { className: 'dim' }, `${num(p.total)} ${p.total === 1 ? 'update' : 'updates'} · page ${filter.page} of ${num(pages)}`),
         h('button', { className: 'end', disabled: filter.page <= 1, onclick: go(-1) }, 'Previous'), h('button', { disabled: filter.page >= pages, onclick: go(1) }, 'Next')));
     refresh();
   }
@@ -144,7 +144,8 @@ async function updates() {
       h('h3', {}, 'Approved for'), d.groups.map(g => h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: g.approved, onchange: act(async e => {
         try { await api('decisions', 'POST', { ids: [id], action: e.target.checked ? 'approve' : 'unapprove', groupId: g.groupId }); } finally { await Promise.all([load(), open(id)]); }
       }) }), g.groupName)),
-      sec('Computers', d.computers.map(c => `${num(c.count)} ${statusText[c.status] ?? c.status}`)), sec('Superseded by', d.supersededBy), sec('Products', d.products), sec(`Files (${d.files.length})`, d.files.map(f => `${f.name} ${size(f.size)}`))));
+      sec('Computers', d.computers.map(c => `${num(c.count)} ${statusText[c.status] ?? c.status}`)),
+      d.notOffered.flatMap(n => sec(`Approved, but not offered to ${num(n.count)} ${n.count === 1 ? 'computer' : 'computers'}`, [n.reason, n.computers.join(', ') + (n.count > n.computers.length ? ', …' : '')])), sec('Superseded by', d.supersededBy), sec('Products', d.products), sec(`Files (${d.files.length})`, d.files.map(f => `${f.name} ${size(f.size)}`))));
   });
   show(h('h1', {}, 'Updates'),
     h('div', { className: 'bar' },
